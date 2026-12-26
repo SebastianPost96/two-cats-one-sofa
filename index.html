@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1c1622" />
+  <title>Two Cats, One Sofa</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 2l4 3h4l4-3v9l-3 3H5l-3-3z' fill='%23e6a457'/><path d='M5 8h2v2H5zM9 8h2v2H9z' fill='%233a1d14'/></svg>" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: #1c1622; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+    canvas { image-rendering: pixelated; display: block; }
+    body > canvas { position: fixed; inset: 0; }
+    #ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; --s: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); }
+    #ui > * { position: absolute; }
+    button { appearance: none; border: 0; margin: 0; padding: 0; background: none; color: inherit; font: inherit; pointer-events: auto; touch-action: none; cursor: pointer; }
+    .panel { background: #fff4df; box-shadow: 0 0 0 3px #2a1a22, inset 0 0 0 3px #e6bd84, 0 7px 0 3px #2a1a2255; border-radius: 3px; }
+    .btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; background: #ffd65a; box-shadow: 0 0 0 3px #2a1a22, inset 0 -5px 0 #e0a93a, inset 0 3px 0 #ffeaa0; border-radius: 3px; transition: opacity .2s; }
+    .btn.soft { background: #fff4df; box-shadow: 0 0 0 3px #2a1a22, inset 0 -5px 0 #e6c79a; }
+    .btn:active, .btn.key { transform: translateY(2px); filter: brightness(1.07); } .btn.key { outline: 4px solid #4aa3d8; outline-offset: 4px; }
+    .wait { filter: grayscale(.75) brightness(.86); }
+    #catch { inset: 0; pointer-events: auto; }
+    #hud { left: 0; right: 0; top: 0; padding: calc(8px + var(--s)) 10px 0; display: flex; gap: 8px; align-items: flex-start; transition: transform .25s; }
+    #hud.off { transform: translateY(-140px); }
+    #goal { flex: 1; min-height: 44px; padding: 7px 10px; display: flex; align-items: center; gap: 8px; max-width: 520px; background: #2a1a22e8; box-shadow: 0 0 0 2px #120c12, inset 0 0 0 2px #57404a; border-radius: 3px; }
+    #coins { min-height: 44px; padding: 7px 9px; display: flex; align-items: center; gap: 6px; margin-left: auto; background: #2a1a22e8; box-shadow: 0 0 0 2px #120c12, inset 0 0 0 2px #57404a; border-radius: 3px; }
+    #menu { width: 46px; height: 44px; display: grid; place-content: center; background: #2a1a22e8; box-shadow: 0 0 0 2px #120c12, inset 0 0 0 2px #57404a; border-radius: 3px; }
+    #swap { left: 12px; bottom: calc(18px + var(--b)); width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #ffd65a; box-shadow: 0 0 0 3px #2a1a22, inset 0 -6px 0 #e0a93a; transition: transform .2s, opacity .2s; } #swap canvas { grid-area: 1 / 1; } #swap canvas + canvas { align-self: end; justify-self: end; margin: 0 12px 10px 0; padding: 3px; background: #fff4df; border-radius: 50%; box-sizing: content-box; } #swap:active { transform: translateY(2px); } #swap.off { transform: translateY(150px); opacity: 0; pointer-events: none; } #swap.nudge { animation: nudge .9s ease-in-out infinite; } @keyframes nudge { 50% { transform: scale(1.12); box-shadow: 0 0 0 3px #2a1a22, 0 0 0 9px #fff4dfaa, inset 0 -6px 0 #e0a93a; } }
+    #talk { left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--b)); width: min(calc(100vw - 22px), 660px); pointer-events: none; }
+    #talk .panel { min-height: 122px; padding: 15px 15px 20px; position: relative; }
+    #talk .face { position: absolute; bottom: calc(100% + 1px); left: 6px; } #talk .face.right { left: auto; right: 6px; }
+    #talk .name { position: absolute; bottom: calc(100% - 7px); left: 158px; padding: 5px 10px; background: #2a1a22; border-radius: 3px; z-index: 1; } #talk .name.right { left: auto; right: 158px; }
+    #talk .more { position: absolute; right: 14px; bottom: 8px; animation: nod .7s steps(2) infinite; }
+    @keyframes nod { 50% { transform: translateY(4px); } }
+    #pick { left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--b)); width: min(calc(100vw - 30px), 620px); display: flex; flex-direction: column; gap: 14px; }
+    #sheet { inset: 0; background: #1c1622b8; pointer-events: auto; display: grid; place-content: center; } #sheet .panel { width: min(calc(100vw - 28px), 460px); padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 24px); }
+    .row { display: flex; gap: 14px; justify-content: center; } .row > .btn { flex: 1; justify-content: center; } .hats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .hats .btn { flex-direction: column; gap: 4px; padding: 6px 4px 10px; }
+    @media (orientation: landscape) { .hats { grid-template-columns: repeat(4, 1fr); } #sheet .panel.wide { width: min(calc(100vw - 28px), 640px); } }
+    #toast { left: 50%; transform: translateX(-50%); top: calc(74px + var(--s)); padding: 9px 13px; }
+    #title { inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(5vh + var(--s)) 16px calc(20px + var(--b)); } #title .box { display: flex; flex-direction: column; gap: 14px; width: min(100%, 340px); }
+    #fight { left: 0; right: 0; bottom: 0; padding: 14px 12px calc(14px + var(--b)); background: #2a1a22; box-shadow: 0 -3px 0 #120c12, inset 0 3px 0 #57404a; display: flex; flex-direction: column; gap: 10px; } #fight .say { min-height: 86px; } #fight .moves { display: grid; gap: 10px; min-height: 126px; } #fight .btn { min-height: 126px; padding: 6px 8px 10px; } #fight .btn.tall { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 4px 10px; } #fight .words { display: flex; flex-direction: column; gap: 2px; } #fight .tall .words { align-items: center; gap: 0; }
+    #party { display: flex; gap: 7px; } .hero { --c: #fff; flex: 1 1 0; min-width: 0; max-width: 118px; display: flex; flex-direction: column; align-items: center; padding-top: 5px; background: linear-gradient(color-mix(in srgb, var(--c) 34%, #2a1a22), #3a2832 58%); box-shadow: 0 0 0 2px #120c12; border-radius: 3px; transition: transform .18s; } .hero .cls { align-self: stretch; display: grid; place-items: center; margin-top: 3px; padding: 1px 0 2px; background: var(--c); border-radius: 0 0 3px 3px; } .hero.on { transform: translateY(-9px); box-shadow: 0 0 0 2px #120c12, 0 0 0 5px #ffd65a; } .hero.done { filter: brightness(.6) saturate(.6); } .hearts { display: flex; gap: 3px; align-items: center; } .bar.on { box-shadow: 0 0 0 2px #120c12, 0 0 0 5px #ffd65a; } #fight .btn.gone { visibility: hidden; }
+    #bars { left: 0; right: 0; top: 0; padding: calc(10px + var(--s)) 12px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .bar { background: #2a1a22e8; padding: 8px 10px; border-radius: 3px; box-shadow: 0 0 0 2px #120c12; display: flex; flex-direction: column; gap: 5px; }
+    @media (orientation: landscape) { #fight { left: auto; top: 0; width: 44%; height: auto; justify-content: center; } #bars { right: 44%; } #fight { gap: 7px; padding-top: 16px; } #fight .say { min-height: 60px; } }
+    #fade { inset: 0; background: #120c14; opacity: 0; } #card { inset: 0; display: grid; place-content: center; padding: 24px; }
+  </style>
+  <script type="module" crossorigin src="./assets/index-CtVlOPzh.js"></script>
+</head>
+<body><div id="ui"></div></body>
+</html>
